@@ -11,13 +11,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Instalar y Configurar OCI CLI
-        uses: oracle-actions/setup-oci-cli@v1
-        with:
-          user: ${{ secrets.OCI_USER }}
-          fingerprint: ${{ secrets.OCI_FINGERPRINT }}
-          key: ${{ secrets.OCI_KEY_FILE }}
-          tenancy: ${{ secrets.OCI_TENANCY }}
-          region: ${{ secrets.OCI_REGION }}
+        run: |
+          # 1. Instalar OCI CLI nativo
+          pip install oci-cli --quiet
+
+          # 2. Crear la carpeta de configuración
+          mkdir -p ~/.oci
+
+          # 3. Guardar la llave privada
+          echo "${{ secrets.OCI_KEY_FILE }}" > ~/.oci/oci_api_key.pem
+          chmod 600 ~/.oci/oci_api_key.pem
+
+          # 4. Crear el archivo de configuración config
+          cat <<EOF > ~/.oci/config
+          [DEFAULT]
+          user=${{ secrets.OCI_USER }}
+          fingerprint=${{ secrets.OCI_FINGERPRINT }}
+          tenancy=${{ secrets.OCI_TENANCY }}
+          region=${{ secrets.OCI_REGION }}
+          key_file=~/.oci/oci_api_key.pem
+          EOF
 
       - name: Guardar SSH Key
         run: |
